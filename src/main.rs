@@ -18,17 +18,37 @@ use crate::hyperedges::ADJACENTLETTERS;
 fn main() {
     // something that loads the dictionary into the tree
     let trie: Trie<u8> = ["our", "dictionary", "entries", "here"].into_iter().collect();
+    let input = b"o";
 
+    let mut inc_search = trie.inc_search();
+    let result = inc_search.query(&input[0]).unwrap();
+    let result_position = LoudsNodeNum::from(inc_search);
+    println!("Answer: {:?}", result);
+    println!("Position of Answer: {:?}", result_position);
+
+
+
+    let some_val: Option<u8> = Some(10);
+
+    match some_val {
+        Some(k) => {
+            k += 1;
+            k >> 2;
+            println!("{k}")
+        },
+        None => println!("We got nothing!"),
+    }
+    /*
     // something that grabs user input from typing letters
     // we can grab it from distinct user keystrokes
     let mut astdin = termion::async_stdin().keys();
 
     // continuous loop stdin
-    while let Some(Ok(termion::event::Key::Char(k))) = astdin.next() {
+    while let Some(Ok(termion::event::Key::Char(mut k))) = astdin.next() {
         // match letter
         match k {
             'A'..'Z' | 'a'..'z' => {
-                let k = k.to_ascii_lowercase(); // trivial if it's already lowercase
+                k.make_ascii_uppercase(); // trivial if it's already uppercase
                 // upon each new letter, clone our IncSearch for that letter
                 // and each adjacent letter
             },
@@ -44,4 +64,5 @@ fn main() {
     // inc_search is dropped.
     let mut inc_search2 = IncSearch::resume(&trie.0, position);
     assert_eq!(inc_search2.query_until("llo"), Ok(Answer::Match));
+    */
 }
