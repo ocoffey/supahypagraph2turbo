@@ -1,6 +1,13 @@
 use std::sync::LazyLock;
 use rustc_hash::FxHashMap;
 
+// This is efficient, but should these edges be stored within the Trie itself?
+// Instead of holding particular letters at each stage, the Trie could the hyperedge
+// related to the letter of input
+// This might be more memory but could possibly help with lookups
+//
+// If done this way, they really should be Arc or something
+
 // Each HyperEdge set is stored within a `Vec` instead of a `HashSet`
 // because the elements bounded by each hyperedge will be used
 // exhaustively (we don't need to perform lookups within the hyperedge

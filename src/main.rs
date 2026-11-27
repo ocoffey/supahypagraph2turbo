@@ -24,22 +24,17 @@ fn main() {
     let mut astdin = termion::async_stdin().keys();
 
     // continuous loop stdin
-    while let Some(Ok(termion::event::Key::Char(mut k))) = astdin.next() {
+    while let Some(Ok(termion::event::Key::Char(k))) = astdin.next() {
         // match letter
         match k {
-            'A'..'Z' => {
-                k.make_ascii_lowercase();
-
+            'A'..'Z' | 'a'..'z' => {
+                let k = k.to_ascii_lowercase(); // trivial if it's already lowercase
+                // upon each new letter, clone our IncSearch for that letter
+                // and each adjacent letter
             },
-            'a'..'z' => {
-
-            },
-            '\\' => (), // go back one space
+            '\\' => (), // backspace character, go back one step!
             _ => continue // skip??
         };
-        // upon each new letter, clone our IncSearch for that letter
-        // and each adjacent letter
-
     }
     let mut inc_search = trie.inc_search();
 
