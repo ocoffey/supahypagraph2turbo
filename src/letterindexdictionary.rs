@@ -13,17 +13,53 @@ use std::collections::HashMap;
 // potential stretch goal: maintaining some form of live archive which contains subtrees
 // previously pruned from our results
 struct LetterIndexDictionary {
-    root: Option<HashMap<char, LIDNode>>,
+    root: Option<HashMap<u8, LIDNode>>,
+}
+
+
+impl LetterIndexDictionary {
+    fn new() -> LetterIndexDictionary {
+        LetterIndexDictionary {
+            root: Some(HashMap::new())
+        }
+    }
+
+    fn insert(&mut self, input: &[u8]) {
+        if input.len() == 0 {
+            return
+        }
+        let letter = input[0];
+        match self.root {
+            None => {
+                // create a new hashmap
+                let mut tempmap = HashMap::new();
+                // create an initial node
+                let mut tempnode = LIDNode::new(letter, 0);
+                tempnode.insert(input, 1);
+                // insert our value into the hashmap
+                tempmap.insert(letter, tempnode);
+                self.root = Some(tempmap);
+            },
+            Some(ref mut r) => match r.get_mut(&letter) {
+                None => {
+                    let mut tempnode = LIDNode::new(letter, 0);
+                    tempnode.insert(input, 1);
+                    r.insert(letter, tempnode);
+                },
+                Some(n) => n.insert(input, 1),
+            }
+        }
+    }
 }
 
 struct LIDNode {
-    letter: char,
-    data: Option<HashMap<char, LIDNode>>,
+    letter: u8,
+    data: Option<HashMap<u8, LIDNode>>,
     index: usize,
 }
 
 impl LIDNode {
-    fn new(letter: char, index: usize) -> LIDNode {
+    fn new(letter: u8, index: usize) -> LIDNode {
         LIDNode {
             letter,
             data: None,
@@ -31,21 +67,21 @@ impl LIDNode {
         }
     }
 
-    fn insert(&mut self, input: String, index: usize) {
+    fn insert(&mut self, input: &[u8], index: usize) {
         // in order to have arrived here, we are already aware
         // of what the current letter is
         // because of that, we're looking for the _next_ value
         // to insert, and are attempting to do that
         // within the `data` field of this node
         if index > input.len() {
-            return;
+            return
         }
+        // get our next letter
+        let letter: u8 = input[index];
         match self.data {
             None => {
                 // create hashmap
                 let tempmap = HashMap::new();
-                // get our next letter
-                let letter: char = input.chars().nth(index).unwrap();
                 // store next node locally for reasons (unkown)
                 let tempnode = LIDNode::new(letter,index);
                 // insert node
