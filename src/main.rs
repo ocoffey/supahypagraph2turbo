@@ -3,6 +3,8 @@ use louds_rs::LoudsNodeNum;
 use termion::input::TermRead;
 mod hyperedges;
 use crate::hyperedges::ADJACENTLETTERS;
+mod letterindexdictionary;
+use crate::letterindexdictionary::{LetterIndexDictionary, LIDNode};
 
 // load dictionary into trie
 // run `query_until()` for the first letter input, _and_ for each adjacent letter
@@ -17,16 +19,21 @@ use crate::hyperedges::ADJACENTLETTERS;
 // a singular step
 fn main() {
     // something that loads the dictionary into the tree
-    let trie: Trie<u8> = ["our", "dictionary", "entries", "here"].into_iter().collect();
+    let sample_inputs: Vec<&[u8]> = ["our", "dictionary", "entries", "here"]
+        .into_iter()
+        .map(|word| word.as_bytes())
+        .collect();
     let input = b"o";
 
-    let mut inc_search = trie.inc_search();
+    let mut dicttree = LetterIndexDictionary::new();
+    for input in sample_inputs {
+        dicttree.insert(input);
+    }
+
     let result = inc_search.query(&input[0]).unwrap();
     let result_position = LoudsNodeNum::from(inc_search);
     println!("Answer: {:?}", result);
     println!("Position of Answer: {:?}", result_position);
-
-
 
     let some_val: Option<u8> = Some(10);
 

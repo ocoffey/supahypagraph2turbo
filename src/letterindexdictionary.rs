@@ -1,4 +1,6 @@
-use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+use rustc_hash::FxHashMap;
+use crate::hyperedges::ADJACENTLETTERS;
 
 // kd-tree like structure
 // each level refers to the increasing index of a letter within a word
@@ -12,88 +14,144 @@ use std::collections::HashMap;
 //
 // potential stretch goal: maintaining some form of live archive which contains subtrees
 // previously pruned from our results
-struct LetterIndexDictionary {
-    root: Option<HashMap<u8, LIDNode>>,
+pub struct LetterIndexDictionary {
+    root: FxHashMap<u8, LIDNode>,
 }
 
-
 impl LetterIndexDictionary {
-    fn new() -> LetterIndexDictionary {
+    pub fn new() -> LetterIndexDictionary {
         LetterIndexDictionary {
-            root: Some(HashMap::new())
+            root: FxHashMap::default()
         }
     }
 
-    fn insert(&mut self, input: &[u8]) {
+    pub fn insert(&mut self, input: &[u8]) {
         if input.len() == 0 {
             return
         }
         let letter = input[0];
-        match self.root {
-            None => {
-                // create a new hashmap
-                let mut tempmap = HashMap::new();
-                // create an initial node
-                let mut tempnode = LIDNode::new(letter, 0);
-                tempnode.insert(input, 1);
-                // insert our value into the hashmap
-                tempmap.insert(letter, tempnode);
-                self.root = Some(tempmap);
-            },
-            Some(ref mut r) => match r.get_mut(&letter) {
-                None => {
-                    let mut tempnode = LIDNode::new(letter, 0);
-                    tempnode.insert(input, 1);
-                    r.insert(letter, tempnode);
-                },
-                Some(n) => n.insert(input, 1),
-            }
-        }
+        // check for letter already present
+        // if not present, enter a new node at that value
+        self.root
+            .entry(letter)
+            .or_insert(LIDNode::new(letter, 0))
+            .insert(input, 1);
+    }
+
+    pub fn lookup(&self, input: u8) -> Option<&LIDNode> {
+        self.root.get(&input)
     }
 }
 
-struct LIDNode {
+pub struct LIDNode {
     letter: u8,
-    data: Option<HashMap<u8, LIDNode>>,
+    children: FxHashMap<u8, LIDNode>,
+    num_children: usize,
     index: usize,
 }
 
 impl LIDNode {
-    fn new(letter: u8, index: usize) -> LIDNode {
+    pub fn new(letter: u8, index: usize) -> LIDNode {
         LIDNode {
             letter,
-            data: None,
+            children: FxHashMap::default(),
+            num_children: 0,
             index,
         }
     }
 
-    fn insert(&mut self, input: &[u8], index: usize) {
+    pub fn insert(&mut self, input: &[u8], index: usize) -> bool {
         // in order to have arrived here, we are already aware
         // of what the current letter is
         // because of that, we're looking for the _next_ value
         // to insert, and are attempting to do that
         // within the `data` field of this node
-        if index > input.len() {
-            return
+        if index >= input.len() {
+            return true
         }
         // get our next letter
         let letter: u8 = input[index];
-        match self.data {
-            None => {
-                // create hashmap
-                let tempmap = HashMap::new();
-                // store next node locally for reasons (unkown)
-                let tempnode = LIDNode::new(letter,index);
-                // insert node
-                tempmap.insert(
-                    letter,
-                    tempnode
-                );
-                tempnode
+        // check for data present,
+        // add entry if not already
+        match self.children
+            .entry(letter) {
+            Entry::Occupied(mut o) => {
+                match o
+                        .get_mut()
+                        .insert(input, index + 1) {
+                    true if index + 1 < input.len() => {
+                        self.num_children += 1;
+                        true
+                    },
+                    _ => false,
+                }
+            } ,
+            Entry::Vacant(v) => {
+                self.num_children += 1;
+                v
+                    .insert(LIDNode::new(letter, index))
+                    .insert(input, index + 1)
             },
-            Some(n) => {
-                match n.get(k)
+        }
+    }
+}
+
+// take ownership of the true dictionary
+// record inputs as they arrive
+// traverse the tree via various Nodes,
+// incrementally recording their string inputs
+// Store invalid strings elsewhere
+pub struct IncrementalSearch {
+    dictionary: LetterIndexDictionary,
+    inputs: Vec<u8>,
+    current_tree: LetterIndexDictionary,
+    current_nodes: Vec<LIDNode>,
+    valid_results: FxHashMap<usize, Vec<String>>, // key is index, value is all valid strings at that key
+    invalid_results: FxHashMap<usize, Vec<String>>,
+}
+
+impl IncrementalSearch {
+    fn new(lid: LetterIndexDictionary) -> IncrementalSearch {
+        IncrementalSearch {
+            dictionary: lid,
+            inputs: Vec::new(),
+            current_tree: LetterIndexDictionary::new(),
+            current_nodes: Vec::new(),
+            valid_results: FxHashMap::default(),
+            invalid_results: FxHashMap::default(),
+        }
+    }
+
+    fn consume(self) -> (LetterIndexDictionary, Vec<u8>, LetterIndexDictionary, Vec<LIDNode>, FxHashMap<usize, Vec<String>>, FxHashMap<usize, Vec<String>>) {
+        (
+            self.dictionary,
+            self.inputs,
+            self.current_tree,
+            self.current_nodes,
+            self.valid_results,
+            self.invalid_results
+        )
+    }
+
+    fn search(&mut self, letter: u8) -> IncrementalSearch {
+        match (self.inputs.len(), self.current_nodes.len()) {
+            (0, 0) => {
+                self.inputs.push(letter);
+                for adjlet in ADJACENTLETTERS.get(&letter) {
+                    match self.dictionary.lookup(adjlet) {
+                        Some(n) => {
+                            self.current_nodes.push(*n.clone());
+                            self.current_tree.insert(&[letter]);
+                        },
+
+                    }
+                }
+                self
             }
-        }.insert(input, index + 1);
+            (1.., 0) => {
+                self.inputs.push(letter);
+                self
+            },
+        }
     }
 }
