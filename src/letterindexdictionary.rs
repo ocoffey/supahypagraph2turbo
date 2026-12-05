@@ -1,6 +1,6 @@
 use std::collections::hash_map::Entry;
 use rustc_hash::FxHashMap;
-use crate::hyperedges::ADJACENTLETTERS;
+use std::str::Chars;
 
 // kd-tree like structure
 // each level refers to the increasing index of a letter within a word
@@ -15,7 +15,7 @@ use crate::hyperedges::ADJACENTLETTERS;
 // potential stretch goal: maintaining some form of live archive which contains subtrees
 // previously pruned from our results
 pub struct LetterIndexDictionary {
-    root: FxHashMap<u8, LIDNode>,
+    root: FxHashMap<char, LIDNode>,
 }
 
 impl LetterIndexDictionary {
@@ -25,42 +25,68 @@ impl LetterIndexDictionary {
         }
     }
 
-    pub fn insert(&mut self, input: &[u8]) {
-        if input.len() == 0 {
-            return
+    pub fn insert(&mut self, mut input: Chars<'_>) {
+        // changed form;
+        // input is now an iterator over the characters
+        match input.next() {
+            Some(letter) => { self.root
+                .entry(letter)
+                .or_insert(LIDNode::new(letter, 0))
+                .insert(input, 1); },
+            None => (),
         }
-        let letter = input[0];
         // check for letter already present
         // if not present, enter a new node at that value
-        self.root
-            .entry(letter)
-            .or_insert(LIDNode::new(letter, 0))
-            .insert(input, 1);
     }
 
-    pub fn lookup(&self, input: u8) -> Option<&LIDNode> {
+    pub fn lookup(&self, input: char) -> Option<&LIDNode> {
         self.root.get(&input)
     }
 }
 
 pub struct LIDNode {
-    letter: u8,
-    children: FxHashMap<u8, LIDNode>,
+    letter: char,
+    children: FxHashMap<char, LIDNode>,
     num_children: usize,
-    index: usize,
+    depth: usize,
 }
 
 impl LIDNode {
-    pub fn new(letter: u8, index: usize) -> LIDNode {
+    pub fn new(letter: char, depth: usize) -> LIDNode {
         LIDNode {
             letter,
             children: FxHashMap::default(),
             num_children: 0,
-            index,
+            depth,
         }
     }
 
-    pub fn insert(&mut self, input: &[u8], index: usize) -> bool {
+    pub fn insert(&mut self, mut input: Chars<'_>, depth: usize) -> bool {
+        match input.next() {
+            Some(letter) => match self.children
+                .entry(letter) {
+                Entry::Occupied(mut o) => {
+                    match o
+                            .get_mut()
+                            .insert(input, depth + 1) {
+                        true if depth + 1 < input.len() => {
+                            self.num_children += 1;
+                            true
+                        },
+                        _ => false,
+                    }
+                } ,
+                Entry::Vacant(v) => {
+                    self.num_children += 1;
+                    v
+                        .insert(LIDNode::new(letter, depth))
+                        .insert(input, depth + 1)
+                },
+            },
+            None => true,
+        }
+
+        /*
         // in order to have arrived here, we are already aware
         // of what the current letter is
         // because of that, we're looking for the _next_ value
@@ -73,26 +99,7 @@ impl LIDNode {
         let letter: u8 = input[index];
         // check for data present,
         // add entry if not already
-        match self.children
-            .entry(letter) {
-            Entry::Occupied(mut o) => {
-                match o
-                        .get_mut()
-                        .insert(input, index + 1) {
-                    true if index + 1 < input.len() => {
-                        self.num_children += 1;
-                        true
-                    },
-                    _ => false,
-                }
-            } ,
-            Entry::Vacant(v) => {
-                self.num_children += 1;
-                v
-                    .insert(LIDNode::new(letter, index))
-                    .insert(input, index + 1)
-            },
-        }
+        */
     }
 }
 
@@ -103,7 +110,7 @@ impl LIDNode {
 // Store invalid strings elsewhere
 pub struct IncrementalSearch {
     dictionary: LetterIndexDictionary,
-    inputs: Vec<u8>,
+    inputs: Vec<char>,
     current_tree: LetterIndexDictionary,
     current_nodes: Vec<LIDNode>,
     valid_results: FxHashMap<usize, Vec<String>>, // key is index, value is all valid strings at that key

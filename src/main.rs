@@ -1,8 +1,7 @@
-use trie_rs::{Trie, inc_search::{Answer, IncSearch}};
-use louds_rs::LoudsNodeNum;
 use termion::input::TermRead;
+use console::Term;
 mod hyperedges;
-use crate::hyperedges::ADJACENTLETTERS;
+use crate::hyperedges::{ADJACENTUPPER, ADJACENTLOWER};
 mod letterindexdictionary;
 use crate::letterindexdictionary::{LetterIndexDictionary, LIDNode};
 
@@ -30,10 +29,32 @@ fn main() {
         dicttree.insert(input);
     }
 
-    let result = inc_search.query(&input[0]).unwrap();
-    let result_position = LoudsNodeNum::from(inc_search);
-    println!("Answer: {:?}", result);
-    println!("Position of Answer: {:?}", result_position);
+    let back: char = '\\';
+
+    // something with stdin().bytes().next() ?????
+    let term = Term::stdout();
+    while let Ok(letter) = term.read_char() {
+        match (letter.is_ascii(), letter.is_alphabetic(), letter.is_uppercase()) {
+            (true, true, true) => {
+                if let Some(adjlet) = ADJACENTUPPER.get(&letter) {
+                    // lookup current letter, and all adjlet
+                    // within LID
+                    // at this index
+                } else {
+                    panic!("Uppercase letter {} not represented within ADJACENTUPPER", letter);
+                }
+            },
+            (true, true, false) => {
+                if let Some(adjlet) = ADJACENTLOWER.get(&letter) {
+                    // lookup current letter within LID at this index
+                } else {
+                    panic!("Lowercase letter {} not represented within ADJACENTLOWER", letter);
+                }
+            },
+            (true, _, _) if letter == '\\' => // perform a backspace; removing one section of possibilities
+            _ => panic!("Just break down crying"),
+        }
+    }
 
     let some_val: Option<u8> = Some(10);
 
