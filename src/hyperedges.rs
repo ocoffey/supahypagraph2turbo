@@ -10,8 +10,75 @@ use rustc_hash::FxHashMap;
 
 // Each HyperEdge set is stored within a `Vec` instead of a `HashSet`
 // because the elements bounded by each hyperedge will be used
-// exhaustively (we donb'T need to perform lookups within the hyperedge
+// exhaustively (we don'T need to perform lookups within the hyperedge
 // elements; we just need them all returned)
+pub static ADJACENTUPPER: LazyLock<FxHashMap<char, Vec<char>>> = LazyLock::new(||
+    {
+        let mut temp: FxHashMap<char, Vec<char>> = FxHashMap::default();
+        temp.insert('A', Vec::from(['Q','W','S','Z']));
+        temp.insert('B', Vec::from(['V','G','H','N']));
+        temp.insert('C', Vec::from(['X','D','F','V']));
+        temp.insert('D', Vec::from(['E','R','F','C','X','S']));
+        temp.insert('E', Vec::from(['R','D','S','W']));
+        temp.insert('F', Vec::from(['R','T','G','V','C','D']));
+        temp.insert('G', Vec::from(['T','Y','H','B','V','F']));
+        temp.insert('H', Vec::from(['Y','U','J','N','B','G']));
+        temp.insert('I', Vec::from(['O','K','J','U']));
+        temp.insert('J', Vec::from(['U','I','K','M','N','H']));
+        temp.insert('K', Vec::from(['I','O','L','M','J']));
+        temp.insert('L', Vec::from(['K','O','P']));
+        temp.insert('M', Vec::from(['N','J','K']));
+        temp.insert('N', Vec::from(['B','H','J','M']));
+        temp.insert('O', Vec::from(['P','L','K','I']));
+        temp.insert('P', Vec::from(['L','O']));
+        temp.insert('Q', Vec::from(['W','A']));
+        temp.insert('R', Vec::from(['T','F','D','E']));
+        temp.insert('S', Vec::from(['W','E','D','X','Z','A']));
+        temp.insert('T', Vec::from(['Y','G','F','R']));
+        temp.insert('U', Vec::from(['I','J','H','Y']));
+        temp.insert('V', Vec::from(['C','F','G','B']));
+        temp.insert('W', Vec::from(['E','S','A','Q']));
+        temp.insert('X', Vec::from(['Z','S','D','C']));
+        temp.insert('Y', Vec::from(['U','H','G','T']));
+        temp.insert('Z', Vec::from(['A','S','X']));
+        temp
+    }
+);
+
+pub static ADJACENTLOWER: LazyLock<FxHashMap<char, Vec<char>>> = LazyLock::new(||
+    {
+        let mut temp: FxHashMap<char, Vec<char>> = FxHashMap::default();
+        temp.insert('a', Vec::from(['q','w','s','z']));
+        temp.insert('b', Vec::from(['v','g','h','n']));
+        temp.insert('c', Vec::from(['x','d','f','v']));
+        temp.insert('d', Vec::from(['e','r','f','c','x','s']));
+        temp.insert('e', Vec::from(['r','d','s','w']));
+        temp.insert('f', Vec::from(['r','t','g','v','c','d']));
+        temp.insert('g', Vec::from(['t','y','h','b','v','f']));
+        temp.insert('h', Vec::from(['y','u','j','n','b','g']));
+        temp.insert('i', Vec::from(['o','k','j','u']));
+        temp.insert('j', Vec::from(['u','i','k','m','n','h']));
+        temp.insert('k', Vec::from(['i','o','l','m','j']));
+        temp.insert('l', Vec::from(['k','o','p']));
+        temp.insert('m', Vec::from(['n','j','k']));
+        temp.insert('n', Vec::from(['b','h','j','m']));
+        temp.insert('o', Vec::from(['p','l','k','i']));
+        temp.insert('p', Vec::from(['l','o']));
+        temp.insert('q', Vec::from(['w','a']));
+        temp.insert('r', Vec::from(['t','f','d','e']));
+        temp.insert('s', Vec::from(['w','e','d','x','z','a']));
+        temp.insert('t', Vec::from(['y','g','f','r']));
+        temp.insert('u', Vec::from(['i','j','h','y']));
+        temp.insert('v', Vec::from(['c','f','g','b']));
+        temp.insert('w', Vec::from(['e','s','a','q']));
+        temp.insert('x', Vec::from(['z','s','d','c']));
+        temp.insert('y', Vec::from(['u','h','g','t']));
+        temp.insert('z', Vec::from(['a','s','x']));
+        temp
+    }
+);
+
+/*
 pub static ADJACENTLETTERS: LazyLock<FxHashMap<u8, Vec<u8>>> = LazyLock::new(||
     {
         let mut temp: FxHashMap<u8, Vec<u8>> = FxHashMap::default();
@@ -44,3 +111,4 @@ pub static ADJACENTLETTERS: LazyLock<FxHashMap<u8, Vec<u8>>> = LazyLock::new(||
         temp
     }
 );
+*/
