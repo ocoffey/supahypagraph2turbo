@@ -2,6 +2,8 @@ use std::collections::hash_map::Entry;
 use rustc_hash::FxHashMap;
 use std::str::Chars;
 
+use crate::hyperedges::{ADJACENTLOWER, ADJACENTUPPER};
+
 // kd-tree like structure
 // each level refers to the increasing index of a letter within a word
 //
@@ -30,7 +32,7 @@ impl LetterIndexDictionary {
             // input is now an iterator over the characters
             match input.next() {
                 Some(letter) if letter.is_ascii_alphabetic() => { self.root
-                    .entry(letter)
+                    .entry(letter.to_ascii_lowercase())
                     .or_insert(LIDNode::new(letter, 0))
                     .insert(input, 1);
                 },
@@ -69,7 +71,7 @@ impl LIDNode {
 
     pub fn insert(&mut self, mut input: Chars<'_>, depth: usize) -> bool {
         match input.next() {
-            Some(letter) if letter.is_ascii_alphabetic() => match self.children.entry(letter) {
+            Some(letter) if letter.is_ascii_alphabetic() => match self.children.entry(letter.to_ascii_lowercase()) {
                 Entry::Occupied(mut o) => {
                     match o.get_mut().insert(input, depth + 1) {
                         true => {
@@ -102,15 +104,15 @@ impl LIDNode {
 // Store invalid strings elsewhere
 pub struct IncrementalSearch<'n> {
     dictionary: LetterIndexDictionary,
-    inputs: Vec<char>,
+    inputs: Vec<(char, Vec<char>)>,
     current_tree: LetterIndexDictionary,
     current_nodes: Vec<&'n LIDNode>,
     valid_results: FxHashMap<usize, Vec<String>>, // key is index, value is all valid strings at that key
     invalid_results: FxHashMap<usize, Vec<String>>,
 }
-/*
-impl IncrementalSearch {
-    fn new(lid: LetterIndexDictionary) -> IncrementalSearch {
+
+impl<'n> IncrementalSearch<'n> {
+    fn new(lid: LetterIndexDictionary) -> IncrementalSearch<'n> {
         IncrementalSearch {
             dictionary: lid,
             inputs: Vec::new(),
@@ -121,7 +123,7 @@ impl IncrementalSearch {
         }
     }
 
-    fn consume(self) -> (LetterIndexDictionary, Vec<u8>, LetterIndexDictionary, Vec<LIDNode>, FxHashMap<usize, Vec<String>>, FxHashMap<usize, Vec<String>>) {
+    fn consume(self) -> (LetterIndexDictionary, Vec<(char, Vec<char>)>, LetterIndexDictionary, Vec<&'n LIDNode>, FxHashMap<usize, Vec<String>>, FxHashMap<usize, Vec<String>>) {
         (
             self.dictionary,
             self.inputs,
@@ -132,26 +134,57 @@ impl IncrementalSearch {
         )
     }
 
-    fn search(&mut self, letter: u8) -> IncrementalSearch {
+    fn step(&'n mut self, mut letter: char) -> bool {
+        if !letter.is_ascii_alphabetic() {
+            return false
+        }
+        let upper = letter.is_uppercase();
+        self.inputs.push((letter, match upper {
+            true => ADJACENTUPPER,
+            false => ADJACENTLOWER
+        }
+        .get(&letter)
+        .unwrap()
+        .clone()));
+
+        // step() should handle adjacent letters
+        // search() should only be for any particular letter
+        // looking for adjacency is outside of search's scope
+
+        if upper {
+            letter.make_ascii_lowercase();
+        }
+    }
+
+    // need to apply this to EACH current_node
+    // then update current_node list
+    fn search(&'n mut self, letter: char) -> bool {
         match (self.inputs.len(), self.current_nodes.len()) {
             (0, 0) => {
-                self.inputs.push(letter);
-                for adjlet in ADJACENTLETTERS.get(&letter) {
-                    match self.dictionary.lookup(adjlet) {
-                        Some(n) => {
-                            self.current_nodes.push(*n.clone());
-                            self.current_tree.insert(&[letter]);
+                for adjlet in [letter].iter().chain(ADJACENTLOWER.get(&letter).unwrap()) {
+                    match self.dictionary.lookup(*adjlet) {
+                        Some(node) => {
+                            self.current_nodes.push(node);
+                            self.current_tree.insert(letter.to_string().chars());
                         },
-
+                        None => return false,
                     }
                 }
-                self
+                true
             }
-            (1.., 0) => {
-                self.inputs.push(letter);
-                self
+            (1.., 0) => false,
+            _ => {
+                for adjlet in [letter].iter().chain(ADJACENTLOWER.get(&letter).unwrap()) {
+                    match self.dictionary.lookup(*adjlet) {
+                        Some(node) => {
+                            self.current_nodes.push(node);
+                            self.current_tree.insert(letter.to_string().chars());
+                        },
+                        None => return false,
+                    }
+                }
+                true
             },
         }
     }
 }
-*/
