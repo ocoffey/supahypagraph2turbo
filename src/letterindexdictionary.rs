@@ -1,4 +1,4 @@
-use std::{collections::hash_map::Entry, ops::Deref};
+use std::collections::hash_map::Entry;
 use rustc_hash::FxHashMap;
 use std::str::Chars;
 
@@ -14,66 +14,54 @@ use std::str::Chars;
 //
 // potential stretch goal: maintaining some form of live archive which contains subtrees
 // previously pruned from our results
-pub struct LetterIndexDictionary<'a> {
-    root: FxHashMap<char, &'a mut LIDNode<'a>>,
-    library: FxHashMap<(char, usize), LIDNode<'a>>,
+pub struct LetterIndexDictionary {
+    root: FxHashMap<char, LIDNode>,
 }
 
-impl<'a> LetterIndexDictionary<'a> {
-    pub fn new() -> LetterIndexDictionary<'a> {
+impl LetterIndexDictionary {
+    pub fn new() -> LetterIndexDictionary {
         LetterIndexDictionary {
             root: FxHashMap::default(),
-            library: FxHashMap::default()
         }
     }
 
     pub fn insert(&mut self, mut input: Chars<'_>) {
-        // changed form;
-        // input is now an iterator over the characters
-        match input.next() {
-            Some(letter) if letter.is_alphabetic() => {
-                if let Some(node) = self.root.get_mut(&letter) {
-                    node.insert(input, 1);
-                } else {
-                    let temp = LIDNode::new(letter, 0, None);
-                    self.library.insert((letter, 0), temp);
-                    if let Some(node) = self.library.get_mut(&(letter, 0)) {
-                        node.insert(input, 1);
-                    } else {
-                        eprintln!("LIDNode lost immediately after entering into library");
-                    }
-                }
-            },
-            Some(nonalpha) => eprintln!("Non-alphabetic character {nonalpha} appeared within Dictionary creation"),
-            None => (),
-        }
+            // changed form;
+            // input is now an iterator over the characters
+            match input.next() {
+                Some(letter) if letter.is_ascii_alphabetic() => { self.root
+                    .entry(letter)
+                    .or_insert(LIDNode::new(letter, 0))
+                    .insert(input, 1);
+                },
+                Some(_) => eprintln!("Non-ascii-alphabetic characters detected; skipping"),
+                None => (),
+            }
         // check for letter already present
         // if not present, enter a new node at that value
     }
 
-    pub fn lookup(&self, input: char) -> Option<&LIDNode<'a>> {
+    pub fn lookup(&self, input: char) -> Option<&LIDNode> {
         match self.root.get(&input) {
-            Some(node) => Some(node.clone()),
+            Some(node) => Some(&node),
             None => None,
         }
     }
 }
 
 #[derive(Clone)]
-pub struct LIDNode<'a> {
+pub struct LIDNode {
     letter: char,
-    children: FxHashMap<char, &'a LIDNode<'a>>,
-    parent: Option<&'a LIDNode<'a>>,
+    children: FxHashMap<char, LIDNode>,
     num_children: usize,
     depth: usize,
 }
 
-impl<'a> LIDNode<'a> {
-    pub fn new(letter: char, depth: usize, parent: Option<&'a LIDNode<'a>>) -> LIDNode<'a> {
+impl LIDNode {
+    pub fn new(letter: char, depth: usize) -> LIDNode {
         LIDNode {
             letter,
             children: FxHashMap::default(),
-            parent,
             num_children: 0,
             depth,
         }
@@ -81,12 +69,9 @@ impl<'a> LIDNode<'a> {
 
     pub fn insert(&mut self, mut input: Chars<'_>, depth: usize) -> bool {
         match input.next() {
-            Some(letter) => match self.children
-                .entry(letter) {
+            Some(letter) if letter.is_ascii_alphabetic() => match self.children.entry(letter) {
                 Entry::Occupied(mut o) => {
-                    match o
-                            .get_mut()
-                            .insert(input, depth + 1) {
+                    match o.get_mut().insert(input, depth + 1) {
                         true => {
                             self.num_children += 1;
                             true
@@ -96,29 +81,17 @@ impl<'a> LIDNode<'a> {
                 } ,
                 Entry::Vacant(v) => {
                     self.num_children += 1;
-                    v
-                        .insert(LIDNode::new(letter, depth, Some(&self)))
+                    v.insert(LIDNode::new(letter, depth))
                         .insert(input, depth + 1);
                     true
                 },
             },
+            Some(_) => {
+                eprintln!("Non-ascii-alphabetic characters detected; skipping");
+                false
+            },
             None => false,
         }
-
-        /*
-        // in order to have arrived here, we are already aware
-        // of what the current letter is
-        // because of that, we're looking for the _next_ value
-        // to insert, and are attempting to do that
-        // within the `data` field of this node
-        if index >= input.len() {
-            return true
-        }
-        // get our next letter
-        let letter: u8 = input[index];
-        // check for data present,
-        // add entry if not already
-        */
     }
 }
 
@@ -127,15 +100,15 @@ impl<'a> LIDNode<'a> {
 // traverse the tree via various Nodes,
 // incrementally recording their string inputs
 // Store invalid strings elsewhere
-pub struct IncrementalSearch {
+pub struct IncrementalSearch<'n> {
     dictionary: LetterIndexDictionary,
     inputs: Vec<char>,
     current_tree: LetterIndexDictionary,
-    current_nodes: Vec<LIDNode>,
+    current_nodes: Vec<&'n LIDNode>,
     valid_results: FxHashMap<usize, Vec<String>>, // key is index, value is all valid strings at that key
     invalid_results: FxHashMap<usize, Vec<String>>,
 }
-
+/*
 impl IncrementalSearch {
     fn new(lid: LetterIndexDictionary) -> IncrementalSearch {
         IncrementalSearch {
@@ -181,3 +154,4 @@ impl IncrementalSearch {
         }
     }
 }
+*/
