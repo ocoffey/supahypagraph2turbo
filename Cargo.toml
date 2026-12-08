@@ -8,3 +8,5 @@ authors = ["Olivia Coffey", "Francisco Xavier Alves Pereira"]
 rustc-hash = "2.1.3"
 termion = "4.0.6"
 console = "0.16.7"
+trie-rs = "0.4.2"
+louds-rs = "0.7.0"
