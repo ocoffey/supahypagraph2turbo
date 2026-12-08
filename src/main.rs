@@ -4,12 +4,13 @@ use termion::input::TermRead;
 use console::Term;
 mod hyperedges;
 use crate::hyperedges::{ADJACENTUPPER, ADJACENTLOWER};
-use trie_rs::{Trie, TrieBuilder};
+use trie_rs::{Trie, TrieBuilder, inc_search::{IncSearch, Answer}};
 use louds_rs::LoudsNodeNum;
 mod user_input;
 use crate::user_input::UserInput;
 mod potential_tracker;
 use crate::potential_tracker::PotentialTracker;
+use rayon::prelude::*;
 // mod letterindexdictionary;
 // use crate::letterindexdictionary::{LetterIndexDictionary, LIDNode};
 
@@ -20,8 +21,44 @@ use crate::potential_tracker::PotentialTracker;
 
 static BACK: char = '\\';
 
-fn search_get_num(trie: &Trie<u8>, current_searches: &HashMap<String, LoudsNodeNum>, input: UserInput) -> HashMap<String, LoudsNodeNum> {
+// alternate route: clone the LoudsNodeNum, then resume each within
 
+// for each existing incremental search,
+// perform additional searches based upon new inputs
+fn search_next_index(trie: &Trie<u8>, current_searches: &HashMap<String, LoudsNodeNum>, inputs: Vec<char>) -> HashMap<String, LoudsNodeNum> {
+    current_searches// use par_iter() on each HashMap entry
+        .iter()
+        .map(
+            |(key, position)|
+            (key, IncSearch::resume(&trie.0, *position))) // resume our incsearch, incorporate inputs
+        // .fold(|| String::new(),
+        // |mut s: String, c: &char| { s.push(*c); s })
+        .fold(
+            Vec::new(), // I believe the || {} annotation is required because we are using a parallel iter
+            |mut mapped: Vec<(String, IncSearch<'_, u8, ()>, String)>, (current_string, inc_search)| {
+                mapped.extend(
+                    inputs
+                        .iter()
+                        .map(|letter| (current_string.clone(), inc_search.clone(), letter.to_string()))
+                );
+                // inputs
+                //     .iter()
+                //     .for_each(|letter| mapped.push((current_string.clone(), inc_search.clone(), letter.to_string().clone())));
+                mapped
+        })
+        .into_par_iter()
+        .map(|(current_string, mut inc_search, letter)|
+            match inc_search.query_until(letter.clone()) {
+                Ok(_) => Some((current_string + &letter, LoudsNodeNum::from(inc_search))),
+                Err(_) => None,
+            }
+        )
+        .filter_map(|x| x) // drops any None, unwraps Some(val) to val
+        .collect::<HashMap<String, LoudsNodeNum>>()
+
+        // return the LoudsNodeNum
+    // for each success, append the associated piece of UserInput to the corresponding key
+    // collect it all together
 }
 
 // This should work by using `query_until()` in a stepwise manner
