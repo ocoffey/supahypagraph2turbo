@@ -1,4 +1,5 @@
 mod letters;
 mod hyperedges;
-mod trie_dict;
+mod user_input;
+mod potential_tracker;
 // mod letterindexdictionary;
