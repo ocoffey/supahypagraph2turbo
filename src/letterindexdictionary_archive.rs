@@ -1,8 +1,7 @@
+use crate::hyperedges::{ADJACENTLOWER, ADJACENTUPPER};
 use std::collections::hash_map::Entry;
 use rustc_hash::FxHashMap;
 use std::str::Chars;
-
-use crate::hyperedges::{ADJACENTLOWER, ADJACENTUPPER};
 
 // kd-tree like structure
 // each level refers to the increasing index of a letter within a word
