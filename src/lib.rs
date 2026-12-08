@@ -1,3 +1,4 @@
 mod letters;
 mod hyperedges;
-mod letterindexdictionary;
+mod trie_dict;
+// mod letterindexdictionary;
