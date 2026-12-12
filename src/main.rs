@@ -1,3 +1,4 @@
+use core::num;
 use std::collections::HashMap;
 use std::hash::Hash;
 use termion::input::TermRead;
@@ -37,40 +38,68 @@ static BACK: char = '\\';
 //
 
 // inputs refers to all the adjacent letters for a letter!
-fn search_next_index(trie: &Trie<u8>, current_searches: &HashMap<String, LoudsNodeNum>, inputs: Vec<char>) -> HashMap<String, LoudsNodeNum> {
+fn search_next_index(trie: &Trie<u8>, current_searches: &HashMap<String, (LoudsNodeNum, usize)>, inputs: Vec<char>) -> HashMap<String, (LoudsNodeNum, usize)> {
     current_searches// use par_iter() on each HashMap entry
-        .iter()
+        .into_par_iter()
         .map(
-            |(key, position)|
-            (key, IncSearch::resume(&trie.0, *position))) // resume our incsearch, incorporate inputs
+            |(key, (position, num_adj))|
+            (key, IncSearch::resume(&trie.0, *position), num_adj)) // resume our incsearch, incorporate inputs
         // .fold(|| String::new(),
         // |mut s: String, c: &char| { s.push(*c); s })
-        .fold(
-            Vec::new(), // I believe the || {} annotation is required because we are using a parallel iter
-            |mut mapped: Vec<(String, IncSearch<'_, u8, ()>, String)>, (current_string, inc_search)| {
-                mapped.extend(
-                    inputs
-                        .iter()
-                        .map(|letter| (current_string.clone(), inc_search.clone(), letter.to_string()))
-                );
-                // inputs
-                //     .iter()
-                //     .for_each(|letter| mapped.push((current_string.clone(), inc_search.clone(), letter.to_string().clone())));
-                mapped
+        .flat_map(|(current_string, inc_search, num_adj)| {
+            let mut inputs = inputs.iter();
+            let mut temp: Vec<(String, IncSearch<'_, u8, ()>, usize, String)> = Vec::new();
+            temp.push((current_string.clone(), inc_search.clone(), *num_adj, inputs.next().unwrap().to_string()));
+            temp.extend(
+                inputs
+                    .map(|letter| (current_string.clone(), inc_search.clone(), *num_adj + 1, letter.to_string()))
+            );
+            temp
         })
-        .into_par_iter()
-        .map(|(current_string, mut inc_search, letter)|
+        // .fold(
+        //     Vec::new(), // I believe the || {} annotation is required because we are using a parallel iter
+        //     |mut mapped: Vec<(String, IncSearch<'_, u8, ()>, usize, String)>, (current_string, inc_search, num_adj)| {
+        //         let mut inputs = inputs.iter();
+        //         mapped.push((current_string.clone(), inc_search.clone(), *num_adj, inputs.next().unwrap().to_string()));
+        //         mapped.extend(
+        //             inputs
+        //                 .map(|letter| (current_string.clone(), inc_search.clone(), *num_adj + 1, letter.to_string()))
+        //         );
+        //         // inputs
+        //         //     .iter()
+        //         //     .for_each(|letter| mapped.push((current_string.clone(), inc_search.clone(), letter.to_string().clone())));
+        //         mapped
+        // })
+        // .into_par_iter()
+        .filter_map(|(current_string, mut inc_search, num_adj, letter)|
             match inc_search.query_until(letter.clone()) {
-                Ok(_) => Some((current_string + &letter, LoudsNodeNum::from(inc_search))),
+                Ok(_) => Some((current_string + &letter, (LoudsNodeNum::from(inc_search), num_adj))),
                 Err(_) => None,
             }
         )
-        .filter_map(|x| x) // drops any None, unwraps Some(val) to val
-        .collect::<HashMap<String, LoudsNodeNum>>()
+        .collect::<HashMap<String, (LoudsNodeNum, usize)>>()
 
         // return the LoudsNodeNum
     // for each success, append the associated piece of UserInput to the corresponding key
     // collect it all together
+}
+
+fn initial_search(trie: &Trie<u8>, inputs: Vec<char>) -> HashMap<String, (LoudsNodeNum, usize)> {
+    let inc_search = trie.inc_search();
+    let mut temp: Vec<(String, (LoudsNodeNum, usize))> = Vec::new();
+    let mut inputs = inputs.into_iter().map(|x| x.to_string());
+    let first_let = inputs.next().unwrap();
+    let mut first_search = inc_search.clone();
+    first_search.query_until(first_let.clone()).unwrap();
+    temp.push((first_let, (LoudsNodeNum::from(first_search), 0)));
+    for query in inputs {
+        let mut search = inc_search.clone();
+        search.query_until(query.clone()).unwrap();
+        temp.push((query, (LoudsNodeNum::from(search), 1)));
+    }
+    let mut tempmap = HashMap::new();
+    tempmap.extend(temp.into_iter());
+    tempmap
 }
 
 // This should work by using `query_until()` in a stepwise manner
@@ -80,20 +109,17 @@ fn search_next_index(trie: &Trie<u8>, current_searches: &HashMap<String, LoudsNo
 // query_until for EACH of 'H':'Y','U','J','N','B','G'
 // a singular step
 fn main() {
-
-    let mut potentialtracker = PotentialTracker::new();
-
-    // something that loads the dictionary into the tree
-    // let trie: Trie<u8> = ["alt", "alter", "altered", "alteration", "alternative", "alternate", "alternator"].into_iter().collect();
-
     let mut tb = TrieBuilder::new();
     // extract from a known dictionary
-    let file = fs::read_to_string("words_alpha.txt").unwrap(); // choose a different dictionary, this one has too many!!!
+    let file = fs::read_to_string("words_alpha.txt").unwrap(); //  choose a different dictionary, this one has too many!!!
+    // let file = fs::read_to_string("uk-us-dict.txt").unwrap();
     for word in file.lines() {
         tb.push(word);
     }
-
     let trie = tb.build();
+
+    // tracks the typed inputs, in addition to *potential* letters at each stage
+    let mut potentialtracker = PotentialTracker::new();
 
     // pretend the user enters sample inputs!
     // this should still find "hello"
@@ -102,16 +128,10 @@ fn main() {
     for input in typed_user_inputs {
         let input_adj = UserInput::from_char(input);
         if potentialtracker.is_empty() {
-            let mut initial_searches: HashMap<String, LoudsNodeNum> = HashMap::new();
-            for letter in input_adj.get_all() {
-                let mut inc_search = trie.inc_search();
-                inc_search.query_until(letter.to_string()).unwrap();
-                let loud = LoudsNodeNum::from(inc_search);
-                initial_searches.insert(letter.to_string(), loud);
-            }
+            let initial_searches = initial_search(&trie, input_adj.get_all());
             potentialtracker.push(input_adj, initial_searches);
         } else {
-            let (_, current_searches) = potentialtracker.get_newest().unwrap();
+            let current_searches = potentialtracker.get_current_searches().unwrap();
             let val = UserInput::from_char(input);
             let next = search_next_index(&trie, &current_searches, val.get_all());
             potentialtracker.push(val, next);
@@ -119,15 +139,30 @@ fn main() {
     }
 
     if let Some(finals) = potentialtracker.get_current_searches() {
-        for (potential_word, _) in finals.iter() {
+        println!("The typed query was '{}'", potentialtracker.get_inputs_with_case());
+        // println!("The typed query was '{}'", potentialtracker.get_inputs());
+        let cases = potentialtracker.get_inputs_if_upper();
+        let mut let_rep: Vec<(String, usize)> = finals.into_iter().map(|(s, (_, nrp))| (s, nrp)).collect();
+        let_rep.par_sort_unstable_by_key(|(_, replacements)| *replacements);
+        for (potential_word, num_replacements) in let_rep.into_iter() {
             let mut temp = trie.inc_search();
-            match temp.query_until(potential_word) {
-                Ok(Answer::Match | Answer::PrefixAndMatch) => println!("This word is matched: {}", potential_word),
-                _ => (),
+            match temp.query_until(potential_word.clone()) {
+                Ok(Answer::Match | Answer::PrefixAndMatch) => println!("Matched \"{}\", with {num_replacements} replacement{}",
+                    potential_word
+                        .chars()
+                        .zip(cases.clone())
+                        .map(|(letter, case)| match case { true => letter.to_ascii_uppercase(), false => letter})
+                        .collect::<String>(),
+                    match num_replacements { 1 => "", _ => "s"}
+                ),
+                _ => (), // matches that are only prefixes
             }
-            //let mut inc_search = IncSearch::resume(&trie.0, *node);
-            //let temp =  inc_search.prefix();
         }
+        // for (potential_word, (_, replacements)) in finals.iter() {
+        //
+        //     //let mut inc_search = IncSearch::resume(&trie.0, *node);
+        //     //let temp =  inc_search.prefix();
+        // }
         // if let Some((word, _)) = finals.iter().next() {
         //     println!("This word should be 'hello': {word}");
         // }

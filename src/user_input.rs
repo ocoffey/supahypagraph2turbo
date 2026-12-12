@@ -25,8 +25,22 @@ impl UserInput {
         self.typed
     }
 
+    pub fn get_typed_case(&self) -> char {
+        match self.uppercase {
+            true => self.typed.to_ascii_uppercase(),
+            false => self.typed,
+        }
+    }
+
     pub fn get_adjacent(&self) -> Vec<char> {
         self.adjacent.clone()
+    }
+
+    pub fn get_adjacent_case(&self) -> Vec<char> {
+        match self.uppercase {
+            true => self.adjacent.iter().map(|letter| letter.to_ascii_uppercase()).collect(),
+            false => self.adjacent.clone()
+        }
     }
 
     pub fn get_all(&self) -> Vec<char> {
