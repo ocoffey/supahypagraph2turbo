@@ -24,4 +24,25 @@ impl PotentialTracker {
         self.inputs.push(input);
         self.searches.push(search);
     }
+
+    pub fn is_empty(&self) -> bool {
+        self.inputs.is_empty() && self.searches.is_empty()
+    }
+
+    pub fn get_newest(&self) -> Option<(UserInput, HashMap<String, LoudsNodeNum>)> {
+        match self.inputs.is_empty() {
+            true => None,
+            false => {
+                let max = self.inputs.len() - 1;
+                Some((self.inputs[max].clone(), self.searches[max].clone()))
+            }
+        }
+    }
+
+    pub fn get_current_searches(&self) -> Option<HashMap<String, LoudsNodeNum>> {
+        match self.inputs.is_empty() {
+            true => None,
+            false => Some(self.searches[self.inputs.len() -1].clone())
+        }
+    }
 }

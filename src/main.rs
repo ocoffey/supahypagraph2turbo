@@ -11,6 +11,8 @@ use crate::user_input::UserInput;
 mod potential_tracker;
 use crate::potential_tracker::PotentialTracker;
 use rayon::prelude::*;
+use std::fs;
+
 // mod letterindexdictionary;
 // use crate::letterindexdictionary::{LetterIndexDictionary, LIDNode};
 
@@ -25,6 +27,16 @@ static BACK: char = '\\';
 
 // for each existing incremental search,
 // perform additional searches based upon new inputs
+//
+//
+// maybe have current_searches be IncSearch, instead of LoudsNodeNum??
+// this way, no conversion/speedup
+// can have a distinct function for serde if wanted
+//
+// could have this all within some struct??
+//
+
+// inputs refers to all the adjacent letters for a letter!
 fn search_next_index(trie: &Trie<u8>, current_searches: &HashMap<String, LoudsNodeNum>, inputs: Vec<char>) -> HashMap<String, LoudsNodeNum> {
     current_searches// use par_iter() on each HashMap entry
         .iter()
@@ -68,9 +80,59 @@ fn search_next_index(trie: &Trie<u8>, current_searches: &HashMap<String, LoudsNo
 // query_until for EACH of 'H':'Y','U','J','N','B','G'
 // a singular step
 fn main() {
+
     let mut potentialtracker = PotentialTracker::new();
+
     // something that loads the dictionary into the tree
-    let trie: Trie<u8> = ["alt", "alter", "altered", "alteration", "alternative", "alternate", "alternator"].into_iter().collect();
+    // let trie: Trie<u8> = ["alt", "alter", "altered", "alteration", "alternative", "alternate", "alternator"].into_iter().collect();
+
+    let mut tb = TrieBuilder::new();
+    // extract from a known dictionary
+    let file = fs::read_to_string("words_alpha.txt").unwrap(); // choose a different dictionary, this one has too many!!!
+    for word in file.lines() {
+        tb.push(word);
+    }
+
+    let trie = tb.build();
+
+    // pretend the user enters sample inputs!
+    // this should still find "hello"
+    let typed_user_inputs: [char; 5] = ['h', 'E', 'l', 'K', 'o'];
+
+    for input in typed_user_inputs {
+        let input_adj = UserInput::from_char(input);
+        if potentialtracker.is_empty() {
+            let mut initial_searches: HashMap<String, LoudsNodeNum> = HashMap::new();
+            for letter in input_adj.get_all() {
+                let mut inc_search = trie.inc_search();
+                inc_search.query_until(letter.to_string()).unwrap();
+                let loud = LoudsNodeNum::from(inc_search);
+                initial_searches.insert(letter.to_string(), loud);
+            }
+            potentialtracker.push(input_adj, initial_searches);
+        } else {
+            let (_, current_searches) = potentialtracker.get_newest().unwrap();
+            let val = UserInput::from_char(input);
+            let next = search_next_index(&trie, &current_searches, val.get_all());
+            potentialtracker.push(val, next);
+        }
+    }
+
+    if let Some(finals) = potentialtracker.get_current_searches() {
+        for (potential_word, _) in finals.iter() {
+            let mut temp = trie.inc_search();
+            match temp.query_until(potential_word) {
+                Ok(Answer::Match | Answer::PrefixAndMatch) => println!("This word is matched: {}", potential_word),
+                _ => (),
+            }
+            //let mut inc_search = IncSearch::resume(&trie.0, *node);
+            //let temp =  inc_search.prefix();
+        }
+        // if let Some((word, _)) = finals.iter().next() {
+        //     println!("This word should be 'hello': {word}");
+        // }
+    };
+
     /*
      * for use later!!
      * insert all elements as lowercase versions
@@ -88,14 +150,13 @@ fn main() {
     let trie: Trie<u8> = builder.build();
     */
 
-    let first = UserInput::from_char('A');
+    // let first = UserInput::from_char('A');
 
-    println!("Found the word 'alt': {}", trie.exact_match("alt"));
-    println!("Found the word 'alte': {}", trie.exact_match("alte"));
-
-    let mut inc_search = trie.inc_search();
-    println!("Results from querying until 'al': {:?}", inc_search.query_until("al"));
-    println!("This should go a little further, checking for the 't': {:?}", inc_search.query_until("t"));
+    // println!("Found the word 'alt': {}", trie.exact_match("alt"));
+    // println!("Found the word 'alte': {}", trie.exact_match("alte"));
+    // let mut inc_search = trie.inc_search();
+    // println!("Results from querying until 'al': {:?}", inc_search.query_until("al"));
+    // println!("This should go a little further, checking for the 't': {:?}", inc_search.query_until("t"));
 
     // create a structure which keeps track of user inputs (and their associated hyperedges)
         // Vec of (letter, hyperedge members, capitalized)

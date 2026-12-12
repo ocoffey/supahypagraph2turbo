@@ -1,5 +1,6 @@
 use crate::hyperedges::ADJACENTLOWER;
 
+#[derive(Clone)]
 pub struct UserInput {
     typed: char,
     adjacent: Vec<char>,
