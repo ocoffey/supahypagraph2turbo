@@ -7,6 +7,8 @@ As users type letters into the keyboard, we will perform progressive lookups
 within a trie structure, while generating additional fuzzy lookups based upon
 each adjacent letter that a user types!
 
+The dictionary used is here: [https://github.com/dwyl/english-words]
+
 This is a return to the originally proposed problem space.
 
 ## Initial Definitions
@@ -53,19 +55,71 @@ An example of a HyperGraph would be a `HashMap`, with each `key` as a HyperEdge,
 and each `value` being the vertex/vertices bounded by that HyperEdge! So if we had
 `String`s as `key`s, each `value` could be a `Vec<some item>`.
 
-### SuperHyperGraph
+## Design Overview
 
-One of the neat qualities between HyperGraphs and HyperEdges is that a singular
-representation of data can have multiple interpretations from a singular representation!
+The problem space we seek to explore regards mistyped entries on a keyboard. Based
+on the physical proximity of keyboard keys to each other, it is more likely that
+when a user types an unintended letter, that their intented letter is one that
+appears adjacent to the one typed `(<citation needed>)`
 
-As an example of this, take a `Vec<char>`. If we choose to ignore the implicit ordering
-and simply use this structure as an efficient container of `char`, then it would
-represent a hyperedge!
+To explore this concept, we create a `hyperedge` for each letter on the keyboard,
+where the entries within each `hyperedge` are the related letters adjacent to full
+letter. These are stored within a `HashMap` for ease of lookup; this `HashMap` is
+a `hypergraph` of adjacent letters.
 
-But if we _do_ relationally order elements within this `Vec<char>`, then we could
-consider the `Vec` to be a hypergraph, each index as a hyperedge, and each char
-at a corresponding index would be set of elements the hyperedge bounds (in this
-case, each set would only contain 1 `char`! Which is a valid quality of hyperedges).
+As an example lookup, a user who types the letter `A` will receive the letters
+`'Q', 'W', 'S', 'Z'` back.
+
+We store an existing dictionary within a `trie` data structure. A `trie` is used
+here for efficiency of space and time; it excels at storing redundant prefixed
+data (in our use case, words from a dictionary, which share variable prefixes
+with other entries from the dictionary).
+
+We use this `trie` to perform `incremental search`es. Each `incremental search`
+will _only_ query the `trie` at its next depth. In other words, performing an
+`incremental search` will do a validity comparison against the children of our
+'current' `node`. In the case of a valid comparison, the `incremental search` will
+step into that `node`, and update that node as the new 'current' `node`.
+
+## Design Implementation
+
+This application seeks to unify these disparate ideas into one cohesive solution.
+
+We first create our `trie`, populated with US English dictionary words.
+
+- Upon the first `letter` of input, we lookup each adjacent `letter`
+- For each of these letters (input _and_ adjacent), we create a new
+  `incremental search` on our `trie`
+  - Passing each `letter` to their own `incremental search`
+- Each of these `incremental search`es are then combined
+  - with their associated `letter`
+  - _Along with_ a `counter`
+    - Which is set to `0` for the `letter` the user typed
+    - And `1` for all of the adjacent `letter`s
+- These results are then collected as entries within a `HashMap`
+
+Now, we have a `HashMap` of `incremental search`es for starting `node`s.
+
+- Upon each subsequent `letter` of input, we lookup each adjacent `letter`
+- For **each** of these `letter`s
+  - We perform one further step of `incremental search`
+    - Any valid results are combined in the form `(word_so_far, inc_search, num_adj_swaps)`
+    - Any invalid results are discarded
+- All valid results are then collected into a new `HashMap`, which represents
+  the current valid `node`s at this depth within our `trie`
+
+These steps are performed until either:
+
+- We reach the end of the provided `word`
+- We run out of valid `node`s
+  - Which represents "a string that do not appear within our dictionary"
+
+Suggesting we reach the end of our `word` and have a non-zero amount of valid
+`node`s, we `sort` our current `node` list according to the least amount of
+`adjacent letters` used, and print the results!
+
+Entries that share the number of `adjacent letters` are printed in a random
+order within their group.
 
 ## Particular Course Goals
 
@@ -83,14 +137,20 @@ potential of users mistakenly typing a letter with high proximity.
 
 The purpose of this project within the scope of this course is in trying to be _efficient_.
 
-Typically, an autocomplete functionality takes a wide input space, and narrows
-its scope with each progressive step. By using adjacency hyperedges at each step,
-we are instead progressively _adding_ lookup branches at each progressive step.
+Typically, an autocomplete functionality will increase the scope of its edit distance
+expontentially. This is because for each additional letter, it has to consider an
+exponentially larger amount of edits that could occur within the word (whether `swapping`
+elements, `deleting`, `inserting`, or `replacing`). These potential edits can quickly
+cumbersome to the scope of the program.`(<citation needed>)`
+
+By making use of adjacent `hyperedges` at each step, we are instead expanding the
+lookup branches within _initial_ steps, but then _reducing_ the branches as our
+word continues. This is because we don't consider `insertions`, `deletions`,
+or `swapping` within a word; the `adjacency hyperedge` we consider at each step
+can be considered a very limited pool of `replacement`.
 
 With this being the case, the program should still maintain reasonable limits, based
 on the fact that many hyperedge subtrees will be non-starters. As an example, a
 user entering the letter `A` generates potentials for the letters `'Q', 'W', 'S',
 'Z'`, but the letter `Z` doesn't occur often in the US English dictionary, so in
 most cases it would fail to generate a corresponding lookup.
-
-[https://github.com/dwyl/english-words]
