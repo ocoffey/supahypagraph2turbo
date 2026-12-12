@@ -92,3 +92,5 @@ on the fact that many hyperedge subtrees will be non-starters. As an example, a
 user entering the letter `A` generates potentials for the letters `'Q', 'W', 'S',
 'Z'`, but the letter `Z` doesn't occur often in the US English dictionary, so in
 most cases it would fail to generate a corresponding lookup.
+
+[https://github.com/dwyl/english-words]
