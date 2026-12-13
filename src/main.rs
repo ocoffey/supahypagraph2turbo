@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::env;
 // use termion::input::TermRead;
 // use console::Term;
 mod hyperedges;
@@ -106,6 +107,12 @@ fn initial_search(trie: &Trie<u8>, inputs: Vec<char>) -> HashMap<String, (LoudsN
 // query_until for EACH of 'H':'Y','U','J','N','B','G'
 // a singular step
 fn main() {
+    // if the user passes "-h" as the first Command Line Arg, we print a more in depth explanation
+    let helpinfo: bool = match env::args().collect::<Vec<String>>().iter().nth(1) {
+        Some(str) if str == "-h" => true,
+        _ => false,
+    };
+
     let mut tb = TrieBuilder::new();
     // extract from a known dictionary
     let file = fs::read_to_string("words_alpha.txt").unwrap(); //  choose a different dictionary, this one has too many!!!
@@ -136,25 +143,27 @@ fn main() {
     }
 
     if let Some(finals) = potentialtracker.get_current_searches() {
-        println!("- This program seeks to explore the relation between letters a user types on a keyboard,");
-        println!("  and the letters that appear adjacent to their typed entries.");
-        println!("");
-        println!("- We are considering these adjacent elements based on the observation that mistyped letters\n  were likely intended to be letters proximally close to them on the keyboard.");
-        println!("- Given a \"word\" (a sequence of letters) that a user enters, we additionally consider the potential\n  of each adjacent letter in performing lookups within our predefined US English dictionary.");
-        println!("- We start with beginner nodes, which each represent \"the first letter a user typed, and all adjacent letters\"");
-        println!("- Upon the next letter being typed, we:\n -- Get each of its adjacent letters\n -- Incrementally search each of these collected letters against our valid, existing nodes.");
-        println!(" -- We only retain valid search results");
-        println!(" -- Upon each new letter entry, we repeat this process.");
-        println!("- Although initially exponential, the self-pruning that occurs from invalid searches being dropped\n  drastically reduces the potential results as we increment typed entries.");
-        println!("");
-        println!("- The current words displayed reflect all current node entries which match to a valid word\n  (any node that is only at a prefix, is skipped)");
-        println!("- The 'number of replacements' represents the number of letters in the full result\n  which are making use of an adjacent letter, instead of a typed letter.");
-        println!("- These replacements lend themselves well to a form of natural 'weight'\n  - A user will type what they seek to type\n  - There is a lower change that the user will mistype multiple entries");
-        println!("- These results could be used as an additional featureset to augment existing word correction algorithms.");
-        println!("");
+        if helpinfo {
+            println!("This program seeks to explore the relation between letters a user types on a keyboard,");
+            println!("and the letters that appear adjacent to their typed entries.");
+            println!("");
+            println!("We are considering these adjacent elements based on the observation that mistyped letters\nwere likely intended to be letters proximally close to them on the keyboard.\n");
+            println!("Given a \"word\" (a sequence of letters) that a user enters, we additionally consider the potential\nof each adjacent letter in performing lookups within our predefined US English dictionary.\n");
+            println!("- We start with beginner nodes, which each represent \"the first letter a user typed, and all adjacent letters\"");
+            println!("- Upon the next letter being typed, we:\n - Get each of its adjacent letters\n - Incrementally search each of these collected letters against our valid, existing nodes.");
+            println!(" - We only retain valid search results");
+            println!(" - Upon each new letter entry, we repeat this process.");
+            println!("- Although initially exponential, the self-pruning that occurs from invalid searches being dropped\n  drastically reduces the potential results as we increment typed entries.");
+            println!("");
+            println!("- The current words displayed reflect all current node entries which match to a valid word\n  (any node that is only at a prefix, is skipped)");
+            println!("- The 'number of replacements' represents the number of letters in the full result\n  which are making use of an adjacent letter, instead of a typed letter.");
+            println!("- These replacements lend themselves well to a form of natural 'weight'\n  - A user will type what they seek to type\n  - There is a lower change that the user will mistype multiple entries");
+            println!("- These results could be used as an additional featureset to augment existing word correction algorithms.");
+            println!("");
+        }
 
-        println!("The typed query was '{}'.", potentialtracker.get_inputs_with_case());
-        println!("This has been reformatted to '{}'.", potentialtracker.get_inputs());
+        println!("The typed query was \"{}\",", potentialtracker.get_inputs_with_case());
+        println!("which has been reformatted to \"{}\".", potentialtracker.get_inputs());
         // println!("The typed query was '{}'", potentialtracker.get_inputs());
         // let cases = potentialtracker.get_inputs_if_upper();
         let mut let_rep: Vec<(String, usize)> = finals.into_iter().map(|(s, (_, nrp))| (s, nrp)).collect();
