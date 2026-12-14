@@ -1,26 +1,26 @@
-# American English Adjacency Dictionary
+# Letter Replacement Using Keyboard Adjacency Hypergraph
 
-The goal of this project is to augment word autocomplete functionality by making
-use of information about _letter adjacency_ from a US English keyboard layout!
+The goal of this project is to augment letter replacement functionality within
+the domain of spelling correction! We do this by the using information of
+_letter adjacency_ from a US English keyboard layout!
 
 As users type letters into the keyboard, we will perform progressive lookups
 within a trie structure, while generating additional fuzzy lookups based upon
 each adjacent letter that a user types!
 
-The dictionary used is here: [https://github.com/dwyl/english-words]
-
-This is a return to the originally proposed problem space.
+The dictionary used is here: [https://github.com/dwyl/english-words](https://github.com/dwyl/english-words)
 
 ## Program Use
 
 1. Download the repository
-2. Have Command-Line Rust installed (installation instructinos are outside of scope!)
-3. If you run as `cargo run`, it will run with a default example word, `hElKo`
+2. Have Command-Line Rust installed (Rust installation instructions are outside
+   of scope for this explanation!)
+3. If you run with `cargo run`, it will run with a default example word, `hElKo`
 4. You can also run with `cargo run <word>`, where `<word>` is the (adjacently mistyped)
    word that you are trying to match against!
 
 > Ex: Attempting to type `wawa`, but typing some adjacent letters 4 times (`qqqq`)
-> will still net your intended result!
+> will still obtain your intended result!
 
 ## Initial Definitions
 
@@ -41,36 +41,36 @@ of these events! By contrast, an undirected edge running between nodes would
 represent those nodes having some connection, with the form of connection being
 less known to us.
 
-### HyperEdge
+### Hyperedge
 
 An edge that **simultaneously** connects multiple vertices. Since the connection
-between all vertices is simultaneous and continuous, a HyperEdge can be thought
+between all vertices is simultaneous and continuous, a Hyperedge can be thought
 to "bound" these vertices!
 
-The pure definition doesn't always make easy sense. An example of a HyperEdge
-could be most forms of collection data structures! A named `Vec` is a HyperEdge,
+The pure definition doesn't always make easy sense. An example of a Hyperedge
+could be most forms of collection data structures! A named `Vec` is a Hyperedge,
 where each element within is contained vertex.
 
 In the case of this program, we use a `HashSet` to represent elements bounded
-by a HyperEdge. This is because a `HashSet` will non-relationally bound each
+by a Hyperedge. This is because a `HashSet` will non-relationally bound each
 element (each element has O(1) lookup speed, and lookups do not require relation
 to other elements within the `HashSet`), whereas a `Vec` holds some form of
 relation due to its indexed nature.
 
-### HyperGraph
+### Hypergraph
 
-A HyperGraph is a collection of HyperEdges! It can be thought of as one hierarchical
-level above the HyperEdges within.
+A Hypergraph is a collection of Hyperedges! It can be thought of as one hierarchical
+level above the Hyperedges within.
 
-An example of a HyperGraph would be a `HashMap`, with each `key` as a HyperEdge,
-and each `value` being the vertex/vertices bounded by that HyperEdge! So if we had
+An example of a Hypergraph would be a `HashMap`, with each `key` as a Hyperedge,
+and each `value` being the vertex/vertices bounded by that Hyperedge! So if we had
 `String`s as `key`s, each `value` could be a `Vec<some item>`.
 
 ## Design Overview
 
 The problem space we seek to explore regards mistyped entries on a keyboard. Based
 on the physical proximity of keyboard keys to each other, it is more likely that
-when a user types an unintended letter, that their intented letter is one that
+when a user types an unintended letter, that their intended letter is one that
 appears adjacent to the one typed `(<citation needed>)`
 
 To explore this concept, we create a `hyperedge` for each letter on the keyboard,
@@ -106,7 +106,7 @@ We first create our `trie`, populated with US English dictionary words.
   - with their associated `letter`
   - _Along with_ a `counter`
     - Which is set to `0` for the `letter` the user typed
-    - And `1` for all of the adjacent `letter`s
+    - And `1` for each of the adjacent `letter`s
 - These results are then collected as entries within a `HashMap`
 
 Now, we have a `HashMap` of `incremental search`es for starting `node`s.
@@ -125,7 +125,7 @@ These steps are performed until either:
 - We run out of valid `node`s
   - Which represents "a string that do not appear within our dictionary"
 
-Suggesting we reach the end of our `word` and have a non-zero amount of valid
+Suggesting we reach the end of our `word` and have a nonzero amount of valid
 `node`s, we `sort` our current `node` list according to the least amount of
 `adjacent letters` used, and print the results!
 
@@ -136,7 +136,7 @@ order within their group.
 
 ### CSC 592 - Information Retrieval
 
-Through the use of this Adjacency HyperGraph, we modify word autocomplete
+Through the use of this Adjacency Hypergraph, we modify word autocomplete
 functionality with slight semantic autocorrection with more information from our
 input domain.
 
@@ -149,7 +149,7 @@ potential of users mistakenly typing a letter with high proximity.
 The purpose of this project within the scope of this course is in trying to be _efficient_.
 
 Typically, an autocomplete functionality will increase the scope of its edit distance
-expontentially. This is because for each additional letter, it has to consider an
+exponentially. This is because for each additional letter, it has to consider an
 exponentially larger amount of edits that could occur within the word (whether `swapping`
 elements, `deleting`, `inserting`, or `replacing`). These potential edits can quickly
 cumbersome to the scope of the program.`(<citation needed>)`
@@ -161,7 +161,7 @@ or `swapping` within a word; the `adjacency hyperedge` we consider at each step
 can be considered a very limited pool of `replacement`.
 
 With this being the case, the program should still maintain reasonable limits, based
-on the fact that many hyperedge subtrees will be non-starters. As an example, a
+on the fact that many `hyperedge` subtrees will be nonstarters. As an example, a
 user entering the letter `A` generates potentials for the letters `'Q', 'W', 'S',
 'Z'`, but the letter `Z` doesn't occur often in the US English dictionary, so in
 most cases it would fail to generate a corresponding lookup.
