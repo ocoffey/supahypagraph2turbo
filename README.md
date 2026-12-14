@@ -11,6 +11,17 @@ The dictionary used is here: [https://github.com/dwyl/english-words]
 
 This is a return to the originally proposed problem space.
 
+## Program Use
+
+1. Download the repository
+2. Have Command-Line Rust installed (installation instructinos are outside of scope!)
+3. If you run as `cargo run`, it will run with a default example word, `hElKo`
+4. You can also run with `cargo run <word>`, where `<word>` is the (adjacently mistyped)
+   word that you are trying to match against!
+
+> Ex: Attempting to type `wawa`, but typing some adjacent letters 4 times (`qqqq`)
+> will still net your intended result!
+
 ## Initial Definitions
 
 ### Vertex/Node
