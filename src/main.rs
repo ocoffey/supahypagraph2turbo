@@ -54,6 +54,14 @@ fn search_next_index(trie: &Trie<u8>, current_searches: &HashMap<String, (LoudsN
             );
             temp
         })
+        .filter_map(|(current_string, mut inc_search, num_adj, letter)|
+            match inc_search.query_until(letter.clone()) {
+                Ok(_) => Some((current_string + &letter, (LoudsNodeNum::from(inc_search), num_adj))),
+                Err(_) => None,
+            }
+        )
+        .collect::<HashMap<String, (LoudsNodeNum, usize)>>()
+
         // .fold(
         //     Vec::new(), // I believe the || {} annotation is required because we are using a parallel iter
         //     |mut mapped: Vec<(String, IncSearch<'_, u8, ()>, usize, String)>, (current_string, inc_search, num_adj)| {
@@ -69,13 +77,6 @@ fn search_next_index(trie: &Trie<u8>, current_searches: &HashMap<String, (LoudsN
         //         mapped
         // })
         // .into_par_iter()
-        .filter_map(|(current_string, mut inc_search, num_adj, letter)|
-            match inc_search.query_until(letter.clone()) {
-                Ok(_) => Some((current_string + &letter, (LoudsNodeNum::from(inc_search), num_adj))),
-                Err(_) => None,
-            }
-        )
-        .collect::<HashMap<String, (LoudsNodeNum, usize)>>()
 
         // return the LoudsNodeNum
     // for each success, append the associated piece of UserInput to the corresponding key
@@ -173,9 +174,12 @@ fn main() {
             .into_iter()
             .filter_map(|(potential_word, num_replacements)| {
                 match trie.inc_search().query_until(potential_word.clone()) {
-                    Ok(Answer::Match | Answer::PrefixAndMatch) => Some(format!("Matched \"{}\", with {num_replacements} replacement{}",
+                    Ok(Answer::Match | Answer::PrefixAndMatch) => Some(format!("Matched  \"{}\", with {num_replacements} replacement{}",
                         potential_word, match num_replacements { 1 => "", _ => "s"}
                     )),
+                    // Ok(Answer::Prefix) => Some(format!("Prefix   \"{}\", with {num_replacements} replacement{}",
+                    //     potential_word, match num_replacements { 1 => "", _ => "s"}
+                    // )),
                     _ => None,
                 }
             })
