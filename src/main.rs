@@ -110,8 +110,10 @@ fn initial_search(trie: &Trie<u8>, inputs: Vec<char>) -> HashMap<String, (LoudsN
 fn main() {
     let mut tb = TrieBuilder::new();
     // extract from a known dictionary
-    let file = fs::read_to_string("/Users/liv/Documents/School/Fall26/supahypagraph2turbo/words_alpha.txt").unwrap(); //  choose a different dictionary, this one has too many!!!
+    // let file = fs::read_to_string("words_alpha.txt").unwrap(); //  choose a different dictionary, this one has too many!!!
     // let file = fs::read_to_string("uk-us-dict.txt").unwrap();
+    // smaller dictionary for more reasonable lookups
+    let file = fs::read_to_string("dictionary.txt").unwrap();
     for word in file.lines() {
         tb.push(word);
     }
