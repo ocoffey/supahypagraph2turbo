@@ -8,7 +8,7 @@ As users type letters into the keyboard, we will perform progressive lookups
 within a trie structure, while generating additional fuzzy lookups based upon
 each adjacent letter that a user types!
 
-The dictionary used is here: [https://github.com/dwyl/english-words](https://github.com/dwyl/english-words)
+The dictionary used is here: [https://github.com/redbo/scrabble/](https://github.com/redbo/scrabble/)
 
 ## Program Use
 
